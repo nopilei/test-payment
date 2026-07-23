@@ -12,7 +12,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_name: str = "payments-service"
+    app_name: str = "risk-provider-integration"
     app_env: Literal["local", "dev", "staging", "prod"] = "local"
     log_level: str = "INFO"
 
@@ -22,9 +22,9 @@ class Settings(BaseSettings):
 
     postgres_host: str = "postgres"
     postgres_port: int = 5432
-    postgres_db: str = "payments"
-    postgres_user: str = "payments"
-    postgres_password: str = "payments"
+    postgres_db: str = "risk_platform"
+    postgres_user: str = "risk_platform"
+    postgres_password: str = "risk_platform"
 
     rabbitmq_host: str = "rabbitmq"
     rabbitmq_port: int = 5672
@@ -32,20 +32,27 @@ class Settings(BaseSettings):
     rabbitmq_password: str = "guest"
     rabbitmq_vhost: str = "/"
 
-    payment_min_delay_sec: float = 2.0
-    payment_max_delay_sec: float = 5.0
-    payment_success_rate: float = 0.9
-
     outbox_poll_interval_sec: float = 1.0
     outbox_batch_size: int = 50
+    rmq_max_attempts: int = 3
 
-    webhook_timeout_sec: float = 5.0
-    webhook_max_attempts: int = 3
-    webhook_backoff_base_sec: float = 1.0
-    webhook_backoff_max_sec: float = 30.0
+    provider_mock_min_delay_sec: float = 0.05
+    provider_mock_max_delay_sec: float = 0.4
+    provider_mock_transport_error_rate: float = 0.05
+    provider_mock_ack_error_rate: float = 0.05
+    provider_mock_accept_probability: float = 0.7
+    provider_mock_recommendation_min_delay_sec: float = 0.2
+    provider_mock_recommendation_max_delay_sec: float = 3.0
+    reconciler_stuck_after_sec: int = 60
+    reconciler_poll_interval_sec: float = 15.0
+    reconciler_batch_size: int = 100
+    ticket_recommendation_timeout_sec: int = 30
 
-    gateway_max_attempts: int = 3
-    consumer_max_attempts: int = 3
+    monolith_mock_error_rate: float = 0.05
+    monolith_mock_time_multiplier: float = 1
+
+    probes_port: int = 8080
+    metrics_enabled: bool = True
 
     @computed_field
     @property

@@ -1,4 +1,4 @@
 from backend.db.models.outbox import OutboxEvent
-from backend.db.models.payment import Payment
+from backend.db.models.ticket import Ticket
 
-__all__ = ["OutboxEvent", "Payment"]
+__all__ = ["OutboxEvent", "Ticket"]

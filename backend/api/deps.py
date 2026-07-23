@@ -4,9 +4,7 @@ from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.db.session import session_scope
-from backend.services.gateway import PaymentGateway
-from backend.services.payment import PaymentService
-from backend.services.webhook import WebhookService
+from backend.services.ticket import TicketService
 
 
 async def get_session() -> AsyncIterator[AsyncSession]:
@@ -17,16 +15,12 @@ async def get_session() -> AsyncIterator[AsyncSession]:
 SessionDep = Depends(get_session)
 
 
-def get_payment_service(
+def get_ticket_service(
     request: Request,
     session: AsyncSession = SessionDep,
-) -> PaymentService:
-    return PaymentService(
-        session=session,
-        gateway=PaymentGateway(),
-        webhook_sender=WebhookService(),
-        broker=request.app.state.broker,
-    )
+) -> TicketService:
+    monolith = request.app.state.monolith
+    return TicketService(session=session, monolith=monolith)
 
 
-PaymentServiceDep = Depends(get_payment_service)
+TicketServiceDep = Depends(get_ticket_service)

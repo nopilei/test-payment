@@ -3,15 +3,15 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-payments}
-      POSTGRES_USER: ${POSTGRES_USER:-payments}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-payments}
+      POSTGRES_DB: ${POSTGRES_DB:-risk_platform}
+      POSTGRES_USER: ${POSTGRES_USER:-risk_platform}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-risk_platform}
     ports:
       - "5432:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-payments} -d ${POSTGRES_DB:-payments}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-risk_platform} -d ${POSTGRES_DB:-risk_platform}"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -57,20 +57,12 @@ services:
     ports:
       - "8000:8000"
     command: ["uvicorn", "backend.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
-
-  consumer:
-    build: .
-    restart: unless-stopped
-    env_file:
-      - .env
-    depends_on:
-      postgres:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-      migrator:
-        condition: service_completed_successfully
-    command: ["python", "-m", "backend.payment_consumer.main"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health/live"]
+      interval: 10s
+      timeout: 3s
+      start_period: 15s
+      retries: 5
 
   outbox:
     build: .
@@ -84,7 +76,71 @@ services:
         condition: service_healthy
       migrator:
         condition: service_completed_successfully
-    command: ["python", "-m", "backend.outbox_producer.main"]
+    command: ["python", "-m", "backend.workers.outbox_producer.main"]
+
+  provider_gateway:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+    ports:
+      - "8081:8080"
+    command: ["python", "-m", "backend.workers.provider_gateway.main"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/live"]
+      interval: 10s
+      timeout: 3s
+      start_period: 15s
+      retries: 5
+
+  provider_consumer:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+    ports:
+      - "8082:8080"
+    command: ["python", "-m", "backend.workers.provider_consumer.main"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/live"]
+      interval: 10s
+      timeout: 3s
+      start_period: 15s
+      retries: 5
+
+  reconciler:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+    ports:
+      - "8083:8080"
+    command: ["python", "-m", "backend.workers.reconciler.main"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/live"]
+      interval: 10s
+      timeout: 3s
+      start_period: 15s
+      retries: 5
 
 volumes:
   pg_data:

@@ -11,14 +11,11 @@ from backend.db.models.outbox import OutboxEvent
 
 
 class OutboxRepository:
-    """Data-access layer for outbox_events table."""
-
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
     async def add(
         self,
-        *,
         entity_id: uuid.UUID,
         event_type: str,
         routing_key: str,
@@ -34,8 +31,8 @@ class OutboxRepository:
         await self._session.flush()
         return event
 
-    async def fetch_pending(self, *, limit: int) -> Sequence[OutboxEvent]:
-        """Atomically claim a batch of pending events using SKIP LOCKED."""
+    async def fetch_pending(self, limit: int) -> Sequence[OutboxEvent]:
+        """Атомарно забрать пачку pending-событий через SKIP LOCKED."""
         stmt = (
             select(OutboxEvent)
             .where(OutboxEvent.status == OutboxStatus.PENDING)

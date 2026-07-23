@@ -1,37 +1,18 @@
-"""Declarative RabbitMQ topology: exchanges, queues, routing keys.
-
-The topology implements a retry / DLQ pattern using RabbitMQ's dead-letter
-mechanism:
-
-    payments (direct) --[payments.new]--> payments.new
-                                              |
-                                 (reject, no-requeue)
-                                              v
-                                    payments.dlx (direct)
-                                              |
-                                              v
-                                        payments.dlq
-
-Consumer is responsible for counting delivery attempts via a header
-(``x-attempt``) and forcefully routing the message to the DLQ once the
-configured attempt budget is exhausted.
-"""
-
 from dataclasses import dataclass
 
 
 @dataclass(frozen=True, slots=True)
 class Topology:
-    main_exchange: str = "payments"
-    dlx_exchange: str = "payments.dlx"
+    tickets_exchange: str = "tickets"
+    tickets_dlx_exchange: str = "tickets.dlx"
 
-    new_queue: str = "payments.new"
-    dlq_queue: str = "payments.dlq"
+    provider_out_queue: str = "provider.out"
+    provider_in_queue: str = "provider.in"
+    tickets_dlq_queue: str = "tickets.dlq"
 
-    new_routing_key: str = "payments.new"
-    dlq_routing_key: str = "payments.dlq"
-
-    attempt_header: str = "x-attempt"
+    provider_out_routing_key: str = "provider.out"
+    provider_in_routing_key: str = "provider.in"
+    tickets_dlq_routing_key: str = "tickets.dlq"
 
 
 TOPOLOGY = Topology()

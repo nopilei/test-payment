@@ -1,4 +1,4 @@
-"""init schema
+"""Начальная схема: outbox + tickets
 
 Revision ID: 0001_init
 Revises:
@@ -15,34 +15,6 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.create_table(
-        "payments",
-        sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True, nullable=False),
-        sa.Column("idempotency_key", sa.String(length=128), nullable=False),
-        sa.Column("amount", sa.Numeric(18, 2), nullable=False),
-        sa.Column("currency", sa.String(length=3), nullable=False),
-        sa.Column("description", sa.String(length=1024), nullable=False, server_default=""),
-        sa.Column("status", sa.String(length=16), nullable=False, server_default="pending"),
-        sa.Column("webhook_url", sa.String(length=2048), nullable=True),
-        sa.Column("processed_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("failure_reason", sa.String(length=512), nullable=True),
-        sa.Column(
-            "created_at",
-            sa.DateTime(timezone=True),
-            nullable=False,
-            server_default=sa.text("now()"),
-        ),
-        sa.Column(
-            "updated_at",
-            sa.DateTime(timezone=True),
-            nullable=False,
-            server_default=sa.text("now()"),
-        ),
-        sa.CheckConstraint("amount > 0", name="ck_payments_amount_positive"),
-        sa.UniqueConstraint("idempotency_key", name="uq_payments_idempotency_key"),
-    )
-    op.create_index("ix_payments_status", "payments", ["status"])
-
     op.create_table(
         "outbox_events",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True, nullable=False),
@@ -74,9 +46,65 @@ def upgrade() -> None:
         postgresql_where=sa.text("status = 'pending'"),
     )
 
+    op.create_table(
+        "tickets",
+        sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True, nullable=False),
+        sa.Column("idempotency_key", sa.String(length=128), nullable=False),
+        sa.Column("user_id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column("stake_amount", sa.Numeric(18, 2), nullable=False),
+        sa.Column("currency", sa.String(length=3), nullable=False),
+        sa.Column(
+            "selections",
+            postgresql.JSONB(astext_type=sa.Text()),
+            nullable=False,
+        ),
+        sa.Column(
+            "status",
+            sa.String(length=32),
+            nullable=False,
+            server_default="new",
+        ),
+        sa.Column(
+            "provider_recommendation",
+            sa.String(length=16),
+            nullable=True,
+        ),
+        sa.Column("provider_reason", sa.String(length=512), nullable=True),
+        sa.Column(
+            "provider_recommendation_at",
+            sa.DateTime(timezone=True),
+            nullable=True,
+        ),
+        sa.Column("settled_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("confirmed_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("cancelled_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("failure_reason", sa.String(length=1024), nullable=True),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            nullable=False,
+            server_default=sa.text("now()"),
+        ),
+        sa.Column(
+            "updated_at",
+            sa.DateTime(timezone=True),
+            nullable=False,
+            server_default=sa.text("now()"),
+        ),
+        sa.CheckConstraint("stake_amount > 0", name="ck_tickets_stake_amount_positive"),
+        sa.UniqueConstraint("idempotency_key", name="uq_tickets_idempotency_key"),
+    )
+    op.create_index("ix_tickets_status", "tickets", ["status"])
+    op.create_index(
+        "ix_tickets_status_updated_at",
+        "tickets",
+        ["status", "updated_at"],
+    )
+
 
 def downgrade() -> None:
+    op.drop_index("ix_tickets_status_updated_at", table_name="tickets")
+    op.drop_index("ix_tickets_status", table_name="tickets")
+    op.drop_table("tickets")
     op.drop_index("ix_outbox_pending", table_name="outbox_events")
     op.drop_table("outbox_events")
-    op.drop_index("ix_payments_status", table_name="payments")
-    op.drop_table("payments")

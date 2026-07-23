@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from backend.config import settings
 from backend.db.base import Base
-from backend.db.models import OutboxEvent, Payment  # noqa: F401  (register metadata)
+from backend.db.models import OutboxEvent, Ticket  # noqa: F401  (register metadata)
 
 config = context.config
 

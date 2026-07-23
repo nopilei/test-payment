@@ -2,7 +2,7 @@ import asyncio
 import logging
 
 from backend.logging import configure_logging
-from backend.outbox_producer.worker import OutboxProducerWorker
+from backend.workers.outbox_producer.worker import OutboxProducerWorker
 from backend.services.outbox import OutboxService
 from backend.transport.broker import create_broker, setup_topology
 
