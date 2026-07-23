@@ -89,7 +89,7 @@ curl -i -X POST http://localhost:8000/api/v1/tickets \
 ```json
 {
   "ticket_id": "…",
-  "status": "sent_to_provider",
+  "status": "new",
   "created_at": "…"
 }
 ```
